@@ -1,0 +1,149 @@
+mutation CreateUser @auth(level: USER) {
+  user_insert(data: { id_expr: "auth.uid", email: "user@example.com", role: "Employee" })
+}
+
+mutation UpdateUser @auth(level: USER) {
+  user_update(key: { id_expr: "auth.uid" }, data: { department: "Engineering" })
+}
+
+mutation DeleteUser @auth(level: USER) {
+  user_delete(key: { id_expr: "auth.uid" })
+}
+
+query GetCurrentUser @auth(level: USER) {
+  user(key: { id_expr: "auth.uid" }) {
+    email
+    role
+    department
+  }
+}
+
+query ListUsers @auth(level: PUBLIC, insecureReason: "Publicly visible company directory") {
+  users {
+    email
+    role
+  }
+}
+
+mutation CreateProcess @auth(level: USER) {
+  offboardingProcess_insert(data: {
+    status: "Active",
+    startDate: "2023-10-01",
+    expectedEndDate: "2023-11-01",
+    employee: { id_expr: "auth.uid" }
+  })
+}
+
+mutation UpdateProcess($id: UUID!) @auth(level: USER) {
+  offboardingProcess_update(key: { id: $id }, data: { status: "Completed" })
+}
+
+mutation DeleteProcess($id: UUID!) @auth(level: USER) {
+  offboardingProcess_delete(key: { id: $id })
+}
+
+query GetMyProcesses @auth(level: USER) {
+  offboardingProcesses(where: { employee: { id: { eq_expr: "auth.uid" } } }) {
+    status
+    startDate
+  }
+}
+
+query ListAllProcesses @auth(level: USER) {
+  offboardingProcesses {
+    status
+    employee { email }
+  }
+}
+
+mutation CreateTask($processId: UUID!) @auth(level: USER) {
+  task_insert(data: {
+    title: "Return Laptop",
+    category: "IT",
+    status: "Pending",
+    process: { id: $processId }
+  })
+}
+
+mutation UpdateTask($id: UUID!) @auth(level: USER) {
+  task_update(key: { id: $id }, data: { status: "Done" })
+}
+
+mutation DeleteTask($id: UUID!) @auth(level: USER) {
+  task_delete(key: { id: $id })
+}
+
+query GetTask($id: UUID!) @auth(level: USER) {
+  task(id: $id) {
+    title
+    status
+  }
+}
+
+query ListTasks @auth(level: USER) {
+  tasks {
+    title
+    status
+  }
+}
+
+mutation CreateAsset @auth(level: USER) {
+  asset_insert(data: {
+    type: "Laptop",
+    serialNumber: "SN12345",
+    status: "Assigned",
+    owner: { id_expr: "auth.uid" }
+  })
+}
+
+mutation UpdateAsset($id: UUID!) @auth(level: USER) {
+  asset_update(key: { id: $id }, data: { status: "Returned" })
+}
+
+mutation DeleteAsset($id: UUID!) @auth(level: USER) {
+  asset_delete(key: { id: $id })
+}
+
+query GetAsset($id: UUID!) @auth(level: USER) {
+  asset(id: $id) {
+    type
+    serialNumber
+  }
+}
+
+query ListMyAssets @auth(level: USER) {
+  assets(where: { owner: { id: { eq_expr: "auth.uid" } } }) {
+    type
+    serialNumber
+  }
+}
+
+mutation CreateKnowledgeCapture($processId: UUID!) @auth(level: USER) {
+  knowledgeCapture_insert(data: {
+    topic: "Project Handover",
+    content: "Detailed documentation",
+    process: { id: $processId }
+  })
+}
+
+mutation UpdateKnowledgeCapture($id: UUID!) @auth(level: USER) {
+  knowledgeCapture_update(key: { id: $id }, data: { content: "Updated docs" })
+}
+
+mutation DeleteKnowledgeCapture($id: UUID!) @auth(level: USER) {
+  knowledgeCapture_delete(key: { id: $id })
+}
+
+query GetKnowledgeCapture($id: UUID!) @auth(level: USER) {
+  knowledgeCapture(id: $id) {
+    topic
+    content
+  }
+}
+
+query ListKnowledgeCaptures @auth(level: USER) {
+  knowledgeCaptures {
+    topic
+    process { id }
+  }
+}

@@ -1,0 +1,40 @@
+type User @table {
+  email: String!
+  role: String!
+  department: String
+  supervisor: User
+}
+
+type OffboardingProcess @table {
+  status: String!
+  startDate: Date!
+  expectedEndDate: Date!
+  notes: String
+  finalReviewDate: Date
+  employee: User!
+}
+
+type Task @table {
+  title: String!
+  category: String!
+  status: String!
+  dueDate: Date
+  assignee: User
+  process: OffboardingProcess!
+}
+
+type Asset @table {
+  type: String!
+  serialNumber: String!
+  status: String!
+  lastCheckedInDate: Date
+  owner: User!
+}
+
+type KnowledgeCapture @table {
+  topic: String!
+  content: String!
+  documentUrl: String
+  createdAt: Timestamp
+  process: OffboardingProcess!
+}

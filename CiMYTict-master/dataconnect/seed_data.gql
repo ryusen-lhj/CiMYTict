@@ -1,0 +1,24 @@
+mutation SeedDatabase @transaction {
+  user_insertMany(data: [
+    { email: "alice@example.com", role: "admin", department: "HR" },
+    { email: "bob@example.com", role: "manager", department: "Engineering" },
+    { email: "charlie@example.com", role: "employee", department: "Engineering" }
+  ])
+  offboardingProcess_insertMany(data: [
+    { status: "active", startDate: "2023-10-01", expectedEndDate: "2023-11-01", employee: { id: "00000000-0000-0000-0000-000000000001" } },
+    { status: "completed", startDate: "2023-09-01", expectedEndDate: "2023-10-01", employee: { id: "00000000-0000-0000-0000-000000000002" } }
+  ])
+  task_insertMany(data: [
+    { title: "Return Laptop", category: "IT", status: "pending", processId: "00000000-0000-0000-0000-000000000001" },
+    { title: "Sign NDA", category: "Legal", status: "completed", processId: "00000000-0000-0000-0000-000000000001" },
+    { title: "Exit Interview", category: "HR", status: "pending", processId: "00000000-0000-0000-0000-000000000002" }
+  ])
+  asset_insertMany(data: [
+    { type: "Laptop", serialNumber: "SN-1001", status: "assigned", owner: { id: "00000000-0000-0000-0000-000000000002" } },
+    { type: "Monitor", serialNumber: "SN-2002", status: "available", owner: { id: "00000000-0000-0000-0000-000000000003" } }
+  ])
+  knowledgeCapture_insertMany(data: [
+    { topic: "Project handover", content: "Notes on ongoing project X", processId: "00000000-0000-0000-0000-000000000001" },
+    { topic: "Codebase architecture", content: "Review document for repo Y", processId: "00000000-0000-0000-0000-000000000002" }
+  ])
+}
