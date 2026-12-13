@@ -218,7 +218,7 @@ namespace CiMYTict.Controllers
                     await db.Bookings.AsNoTracking().AnyAsync(
                         b => b.BookingReference == state.BookingReference,
                         cancellationToken),
-                isolationLevel: IsolationLevel.Serializable);
+                cancellationToken: HttpContext.RequestAborted);
 
             _context.ChangeTracker.AcceptAllChanges();
 
