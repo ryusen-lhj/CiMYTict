@@ -634,3 +634,118 @@ html[data-theme="light"] .cinema-navbar .navbar-collapse { background:transparen
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; }
 }
+
+
+/* Connected twin loveseat seats in admin layout editor and customer booking map. */
+.hall-seat-cell.hall-couple-left,
+.hall-seat-cell.hall-couple-right {
+  position:relative;
+  margin-top:1.15rem;
+  background:#124f5d;
+  border-color:#2795a5;
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.18);
+}
+.hall-seat-cell.hall-couple-left {
+  margin-right:-.45rem;
+  border-radius:12px 3px 3px 12px;
+}
+.hall-seat-cell.hall-couple-right {
+  border-radius:3px 12px 12px 3px;
+}
+.hall-seat-cell.hall-couple-left::before {
+  content:attr(data-twin-label);
+  position:absolute;
+  left:0;
+  bottom:calc(100% + 3px);
+  width:calc(200% + .45rem);
+  color:#e6fbff;
+  text-align:center;
+  white-space:nowrap;
+  font-size:.62rem;
+  font-weight:800;
+  letter-spacing:.02em;
+}
+.hall-seat-cell.hall-couple-left .form-select,
+.hall-seat-cell.hall-couple-right .form-select,
+.hall-seat-cell.hall-couple-left .form-control,
+.hall-seat-cell.hall-couple-right .form-control {
+  background:#176b7a!important;
+  border-color:#3ca7b5!important;
+  color:#fff!important;
+}
+html[data-theme="light"] .hall-seat-cell.hall-couple-left,
+html[data-theme="light"] .hall-seat-cell.hall-couple-right {
+  color:#fff;
+  background:#176b7a;
+  border-color:#3ca7b5;
+}
+.seat-map-scroll { width:100%; }
+.seat-map-row { min-width:max-content; }
+.seat-row-label { width:24px; flex:0 0 24px; }
+.seat-btn {
+  min-width:42px;
+  min-height:38px;
+  padding:.35rem .45rem;
+  border:1px solid rgba(255,255,255,.22);
+  font-size:.72rem;
+  font-weight:750;
+  transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.seat-btn:not(:disabled):hover { transform:translateY(-2px); }
+.seat-btn.seat-standard { color:#b9d8ff; background:#183e68; border-color:#397bb8; }
+.seat-btn.seat-vip { color:#fff0b0; background:#72551b; border-color:#c69a35; }
+.seat-btn.seat-couple-single { color:#e6fbff; background:#176b7a; border-color:#3ca7b5; }
+.seat-btn.seat-occupied { color:#aaa; background:#41464d; border-color:#555b63; opacity:.7; cursor:not-allowed; }
+.seat-btn-twin {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  width:104px;
+  min-width:104px;
+  height:57px;
+  padding:4px 7px;
+  color:#e6fbff;
+  background:#124f5d;
+  border:2px solid #2795a5;
+  border-radius:13px;
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.18);
+}
+.seat-twin-label {
+  display:block;
+  width:100%;
+  overflow:hidden;
+  color:#e6fbff;
+  font-size:.56rem;
+  font-weight:850;
+  line-height:1;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.seat-twin-cushions {
+  display:flex;
+  width:100%;
+  height:25px;
+  overflow:hidden;
+  border:2px solid #3ca7b5;
+  border-bottom-width:4px;
+  border-radius:7px 7px 3px 3px;
+  background:#176b7a;
+}
+.seat-twin-cushions span {
+  display:block;
+  flex:1;
+  background:linear-gradient(180deg,#258b9b,#176b7a);
+}
+.seat-twin-cushions span + span { border-left:2px solid #0d4652; }
+.seat-btn-twin.seat-selected {
+  color:#fff;
+  background:#198754;
+  border-color:#53d69b;
+  box-shadow:0 0 0 3px rgba(25,135,84,.2);
+}
+.seat-btn-twin.seat-selected .seat-twin-cushions { border-color:#8be0b5; background:#198754; }
+.seat-btn-twin.seat-selected .seat-twin-cushions span { background:#24a66c; }
+.seat-btn-twin.seat-occupied { color:#aaa; background:#41464d; border-color:#555b63; opacity:.7; }
+.seat-map-legend { color:var(--cinema-text); }
