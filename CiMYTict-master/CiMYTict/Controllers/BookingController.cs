@@ -195,10 +195,10 @@ namespace CiMYTict.Controllers
 
             await strategy.ExecuteInTransactionAsync(
                 booking,
-                async (db, state, cancellationToken) =>
+                async (state, cancellationToken) =>
                 {
                     var checkTime = DateTime.UtcNow;
-                    conflict = await db.BookingSeats.AnyAsync(bs =>
+                    conflict = await _context.BookingSeats.AnyAsync(bs =>
                         bs.Booking!.ShowtimeId == showtimeId &&
                         seatIds.Contains(bs.SeatId) &&
                         (bs.Booking.Status == BookingStatus.Confirmed ||
@@ -209,13 +209,13 @@ namespace CiMYTict.Controllers
                     if (conflict)
                         return;
 
-                    db.Bookings.Add(state);
-                    await db.SaveChangesAsync(
+                    _context.Bookings.Add(state);
+                    await _context.SaveChangesAsync(
                         acceptAllChangesOnSuccess: false,
                         cancellationToken: cancellationToken);
                 },
-                async (db, state, cancellationToken) =>
-                    await db.Bookings.AsNoTracking().AnyAsync(
+                async (state, cancellationToken) =>
+                    await _context.Bookings.AsNoTracking().AnyAsync(
                         b => b.BookingReference == state.BookingReference,
                         cancellationToken),
                 cancellationToken: HttpContext.RequestAborted);
