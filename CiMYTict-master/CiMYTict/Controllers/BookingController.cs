@@ -138,27 +138,36 @@ namespace CiMYTict.Controllers
                 return RedirectToAction(nameof(SelectSeats), new { showtimeId });
             }
 
+            // A Couple seat is a physical twin loveseat. Both adjacent seat records
+            // must be selected together, even if a request is manually tampered with.
+            var hallSeats = await _context.Seats
+                .Where(s => s.CinemaHallId == showtime.CinemaHallId)
+                .ToListAsync();
+            var hallSeatsByCoordinate = hallSeats.ToDictionary(s => (s.RowLabel, s.SeatNumber));
+            var selectedSeatIdSet = seatIds.ToHashSet();
+
+            foreach (var coupleSeat in seats.Where(s => s.Category == SeatCategory.Couple))
+            {
+                int partnerNumber = coupleSeat.SeatNumber % 2 == 1
+                    ? coupleSeat.SeatNumber + 1
+                    : coupleSeat.SeatNumber - 1;
+
+                if (!hallSeatsByCoordinate.TryGetValue((coupleSeat.RowLabel, partnerNumber), out var partner) ||
+                    partner.Category != SeatCategory.Couple ||
+                    !selectedSeatIdSet.Contains(partner.SeatId))
+                {
+                    TempData["Error"] = "A Couple loveseat must be selected together with both adjacent seats.";
+                    return RedirectToAction(nameof(SelectSeats), new { showtimeId });
+                }
+            }
+
             int userId = CurrentUserId;
             decimal subTotal = seats.Sum(s => showtime.BaseTicketPrice + s.ExtraPrice);
 
-            // Serializable transaction: the conflict check and the insert can't interleave with another request
-            await using var tx = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-
+            // SQL Server retry strategies require user-created transactions to run
+            // inside the execution strategy. The verification query makes an ambiguous
+            // commit safe by checking the unique booking reference before retrying.
             var now = DateTime.UtcNow;
-            bool conflict = await _context.BookingSeats.AnyAsync(bs =>
-                bs.Booking!.ShowtimeId == showtimeId &&
-                seatIds.Contains(bs.SeatId) &&
-                (bs.Booking.Status == BookingStatus.Confirmed ||
-                 bs.Booking.Status == BookingStatus.CancellationRequested ||
-                 (bs.Booking.Status == BookingStatus.Pending && bs.Booking.LockExpiresAt > now)));
-
-            if (conflict)
-            {
-                await tx.RollbackAsync();
-                TempData["Error"] = "One or more selected seats were just taken. Please pick available seats.";
-                return RedirectToAction(nameof(SelectSeats), new { showtimeId });
-            }
-
             var booking = new Booking
             {
                 BookingReference = $"CMT-{CinemaClock.Now:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}",
@@ -181,9 +190,39 @@ namespace CiMYTict.Controllers
                 });
             }
 
-            _context.Bookings.Add(booking);
-            await _context.SaveChangesAsync();
-            await tx.CommitAsync();
+            bool conflict = false;
+            var strategy = _context.Database.CreateExecutionStrategy();
+
+            await strategy.ExecuteInTransactionAsync(
+                booking,
+                async (db, state, cancellationToken) =>
+                {
+                    var checkTime = DateTime.UtcNow;
+                    conflict = await db.BookingSeats.AnyAsync(bs =>
+                        bs.Booking!.ShowtimeId == showtimeId &&
+                        seatIds.Contains(bs.SeatId) &&
+                        (bs.Booking.Status == BookingStatus.Confirmed ||
+                         bs.Booking.Status == BookingStatus.CancellationRequested ||
+                         (bs.Booking.Status == BookingStatus.Pending && bs.Booking.LockExpiresAt > checkTime)),
+                        cancellationToken);
+
+                    if (conflict)
+                        return;
+
+                    db.Bookings.Add(state);
+                    await db.SaveChangesAsync(cancellationToken);
+                },
+                async (db, state, cancellationToken) =>
+                    await db.Bookings.AsNoTracking().AnyAsync(
+                        b => b.BookingReference == state.BookingReference,
+                        cancellationToken),
+                isolationLevel: IsolationLevel.Serializable);
+
+            if (conflict)
+            {
+                TempData["Error"] = "One or more selected seats were just taken. Please pick available seats.";
+                return RedirectToAction(nameof(SelectSeats), new { showtimeId });
+            }
 
             return RedirectToAction(nameof(Checkout), new { bookingId = booking.BookingId });
         }
