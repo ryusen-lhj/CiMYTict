@@ -210,13 +210,17 @@ namespace CiMYTict.Controllers
                         return;
 
                     db.Bookings.Add(state);
-                    await db.SaveChangesAsync(cancellationToken);
+                    await db.SaveChangesAsync(
+                        acceptAllChangesOnSuccess: false,
+                        cancellationToken: cancellationToken);
                 },
                 async (db, state, cancellationToken) =>
                     await db.Bookings.AsNoTracking().AnyAsync(
                         b => b.BookingReference == state.BookingReference,
                         cancellationToken),
                 isolationLevel: IsolationLevel.Serializable);
+
+            _context.ChangeTracker.AcceptAllChanges();
 
             if (conflict)
             {
