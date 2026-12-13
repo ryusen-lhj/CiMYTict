@@ -116,16 +116,14 @@
             <p class="mb-0 mt-1">Standard and VIP seats remain individual. A Couple loveseat contains two adjacent physical seats; each seat keeps its own surcharge and database ID, but customers select and reserve the pair together.</p>
         </div>
         <div class="admin-form-actions">
-            <button type="submit" class="btn btn-danger" @(hasBookings ? "disabled" : "")><i class="bi bi-check2-circle me-1"></i> Save Hall Changes</button>
+            <button type="submit" class="btn btn-danger"><i class="bi bi-check2-circle me-1"></i> Save Hall Changes</button>
             <a asp-action="Index" class="btn btn-outline-light">Cancel</a>
         </div>
     </form>
 </div>
 
-@if (!hasBookings)
-{
-    @section Scripts {
-        <script>
+@section Scripts {
+    <script>
             (() => {
                 const rows = document.querySelectorAll('.hall-seat-row');
 
@@ -176,6 +174,5 @@
                     refreshTwinPreview(row);
                 });
             })();
-        </script>
-    }
+    </script>
 }
