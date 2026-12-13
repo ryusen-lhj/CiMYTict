@@ -7,9 +7,22 @@ var builder = WebApplication.CreateBuilder(args);
 // Add MVC
 builder.Services.AddControllersWithViews();
 
-// Register EF Core with SQL Server
+// Register EF Core with SQL Server. Keep the connection string in User Secrets
+// (development) or the ConnectionStrings__DefaultConnection environment variable
+// (hosting); do not commit database credentials to appsettings.json.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Missing database connection string. Configure ConnectionStrings:DefaultConnection using User Secrets or an environment variable.");
+}
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(connectionString, sqlServerOptions =>
+        sqlServerOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(10),
+            errorNumbersToAdd: null)));
 
 // Register Cookie Authentication for Module 1 (Role-Based Access Control)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

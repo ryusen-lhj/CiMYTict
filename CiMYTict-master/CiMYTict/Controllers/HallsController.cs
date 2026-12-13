@@ -129,6 +129,34 @@ namespace CiMYTict.Controllers
 
             if (seatCategories.Any(c => !Enum.IsDefined(typeof(SeatCategory), c)))
                 ModelState.AddModelError(string.Empty, "One or more seat categories are invalid.");
+
+            // Couple seats are stored as two normal Seat records, paired within each row:
+            // 1-2, 3-4, 5-6, and so on. Both records must be assigned Couple together.
+            if (seatSubmissionValid && seatCategories.All(c => Enum.IsDefined(typeof(SeatCategory), c)))
+            {
+                var categoryBySeatId = seatIds
+                    .Select((seatId, index) => new { seatId, category = seatCategories[index] })
+                    .ToDictionary(x => x.seatId, x => x.category);
+
+                foreach (var coupleSeat in hall.Seats.Where(s =>
+                    categoryBySeatId[s.SeatId] == SeatCategory.Couple))
+                {
+                    int partnerNumber = coupleSeat.SeatNumber % 2 == 1
+                        ? coupleSeat.SeatNumber + 1
+                        : coupleSeat.SeatNumber - 1;
+
+                    var partner = hall.Seats.FirstOrDefault(s =>
+                        s.RowLabel == coupleSeat.RowLabel && s.SeatNumber == partnerNumber);
+
+                    if (partner == null || categoryBySeatId[partner.SeatId] != SeatCategory.Couple)
+                    {
+                        ModelState.AddModelError(string.Empty,
+                            $"Couple seat {coupleSeat.SeatCode} must be paired with its adjacent seat in the same row. Select Couple for both seats.");
+                        break;
+                    }
+                }
+            }
+
             if (extraPrices.Any(p => p < 0m || p > 500m))
                 ModelState.AddModelError(string.Empty, "Seat surcharges must be between RM0 and RM500.");
 

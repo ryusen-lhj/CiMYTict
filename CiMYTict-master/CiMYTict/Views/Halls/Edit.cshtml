@@ -11,7 +11,7 @@
         <div>
             <span class="admin-eyebrow">AUDITORIUM CONFIGURATION</span>
             <h1>Edit @Model.HallName</h1>
-            <p>Adjust your hall layout and assign categories to individual seats.</p>
+            <p>Configure seat categories. Couple seats are paired with the adjacent seat in the same row.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             @if (!hasBookings)
@@ -49,7 +49,7 @@
                 {
                     <input type="hidden" name="hallType" value="@((int)Model.HallType)" />
                 }
-                <div class="hall-optional-note mt-2">Auditorium format does not force every seat to be VIP or Couple.</div>
+                <div class="hall-optional-note mt-2">The auditorium format does not force every seat to be VIP or Couple.</div>
             </div>
             <div class="col-md-2">
                 <label class="form-label" for="totalRows">Rows</label>
@@ -64,19 +64,33 @@
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
             <strong class="me-2">Seat categories</strong>
             <span class="badge bg-primary">Standard</span>
-            <span class="badge bg-warning text-dark">VIP (optional)</span>
-            <span class="badge bg-danger">Couple (optional)</span>
-            <span class="hall-optional-note ms-md-auto">Total: @seats.Count seats · No VIP seats are required</span>
+            <span class="badge bg-warning text-dark">VIP</span>
+            <span class="badge bg-info text-dark">Couple / Twin</span>
+            <span class="hall-optional-note ms-md-auto">Total: @seats.Count physical seats</span>
         </div>
+        <div class="hall-guideline p-3 small mb-3">
+            <strong><i class="bi bi-info-circle me-1"></i> Couple seat pairing</strong>
+            <p class="mb-0 mt-1">Rows are paired as seats 1–2, 3–4, 5–6, and so on. Select Couple on either seat and its adjacent partner will automatically become Couple. Both seats form one twin loveseat and are booked together.</p>
+        </div>
+
         <div class="hall-screen-label">SCREEN</div>
         <div class="hall-seat-map mb-4">
             @foreach (var row in seats.GroupBy(s => s.RowLabel).OrderBy(g => g.Key))
             {
-                <div class="hall-seat-row">
+                var rowSeats = row.OrderBy(s => s.SeatNumber).ToList();
+                <div class="hall-seat-row" data-seat-row="@row.Key">
                     <span class="hall-seat-row-label">@row.Key</span>
-                    @foreach (var seat in row)
+                    @foreach (var seat in rowSeats)
                     {
-                        <div class="hall-seat-cell">
+                        int partnerNumber = seat.SeatNumber % 2 == 1 ? seat.SeatNumber + 1 : seat.SeatNumber - 1;
+                        var partner = rowSeats.FirstOrDefault(s => s.SeatNumber == partnerNumber);
+                        bool isTwin = seat.Category == SeatCategory.Couple && partner?.Category == SeatCategory.Couple;
+                        string twinSide = isTwin ? (seat.SeatNumber % 2 == 1 ? "hall-couple-left" : "hall-couple-right") : "";
+                        string twinLabel = isTwin && seat.SeatNumber % 2 == 1 ? $"{partner!.SeatCode}, {seat.SeatCode}, TWIN" : "";
+                        <div class="hall-seat-cell @twinSide"
+                             data-seat-row-label="@seat.RowLabel"
+                             data-seat-number="@seat.SeatNumber"
+                             data-twin-label="@twinLabel">
                             <small>@seat.SeatCode</small>
                             <input type="hidden" name="seatIds" value="@seat.SeatId" />
                             <select name="seatCategories" class="form-select form-select-sm mb-1" aria-label="Category for @seat.SeatCode" @(hasBookings ? "disabled" : "")>
@@ -99,7 +113,7 @@
 
         <div class="hall-guideline p-3 small mb-3">
             <strong><i class="bi bi-lightbulb me-1"></i> Flexible seat setup</strong>
-            <p class="mb-0 mt-1">Keep all seats as Standard if this hall does not offer VIP or Couple seating. Select a category only for the individual seats that provide that experience. Surcharges are optional and can be left at RM0.00.</p>
+            <p class="mb-0 mt-1">Standard and VIP seats remain individual. A Couple loveseat contains two adjacent physical seats; each seat keeps its own surcharge and database ID, but customers select and reserve the pair together.</p>
         </div>
         <div class="admin-form-actions">
             <button type="submit" class="btn btn-danger"><i class="bi bi-check2-circle me-1"></i> Save Hall Changes</button>
@@ -107,3 +121,58 @@
         </div>
     </form>
 </div>
+
+@section Scripts {
+    <script>
+            (() => {
+                const rows = document.querySelectorAll('.hall-seat-row');
+
+                function refreshTwinPreview(row) {
+                    const cells = [...row.querySelectorAll('.hall-seat-cell')];
+                    const byNumber = new Map(cells.map(cell => [Number(cell.dataset.seatNumber), cell]));
+
+                    cells.forEach(cell => {
+                        const number = Number(cell.dataset.seatNumber);
+                        const partnerNumber = number % 2 === 1 ? number + 1 : number - 1;
+                        const partner = byNumber.get(partnerNumber);
+                        const ownSelect = cell.querySelector('select[name="seatCategories"]');
+                        const partnerSelect = partner?.querySelector('select[name="seatCategories"]');
+                        const isPair = ownSelect?.value === '2' && partnerSelect?.value === '2';
+
+                        cell.classList.toggle('hall-couple-left', isPair && number % 2 === 1);
+                        cell.classList.toggle('hall-couple-right', isPair && number % 2 === 0);
+                        cell.dataset.twinLabel = isPair && number % 2 === 1
+                            ? `${partner.querySelector('small').textContent}, ${cell.querySelector('small').textContent}, TWIN`
+                            : '';
+                    });
+                }
+
+                rows.forEach(row => {
+                    row.querySelectorAll('select[name="seatCategories"]').forEach(select => {
+                        select.addEventListener('change', () => {
+                            const cell = select.closest('.hall-seat-cell');
+                            const number = Number(cell.dataset.seatNumber);
+                            const partnerNumber = number % 2 === 1 ? number + 1 : number - 1;
+                            const partner = [...row.querySelectorAll('.hall-seat-cell')]
+                                .find(item => Number(item.dataset.seatNumber) === partnerNumber);
+                            const partnerSelect = partner?.querySelector('select[name="seatCategories"]');
+
+                            if (select.value === '2') {
+                                if (!partnerSelect) {
+                                    select.value = '0';
+                                    window.alert('This seat has no adjacent partner in the same row, so it cannot be a Couple seat.');
+                                    return;
+                                }
+                                partnerSelect.value = '2';
+                            } else if (partnerSelect?.value === '2') {
+                                partnerSelect.value = '0';
+                            }
+
+                            refreshTwinPreview(row);
+                        });
+                    });
+                    refreshTwinPreview(row);
+                });
+            })();
+    </script>
+}
