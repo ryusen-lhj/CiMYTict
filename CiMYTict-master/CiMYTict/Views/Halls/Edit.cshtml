@@ -86,7 +86,7 @@
                         var partner = rowSeats.FirstOrDefault(s => s.SeatNumber == partnerNumber);
                         bool isTwin = seat.Category == SeatCategory.Couple && partner?.Category == SeatCategory.Couple;
                         string twinSide = isTwin ? (seat.SeatNumber % 2 == 1 ? "hall-couple-left" : "hall-couple-right") : "";
-                        string twinLabel = isTwin && seat.SeatNumber % 2 == 1 ? $"{seat.SeatCode}, {partner!.SeatCode}, TWIN" : "";
+                        string twinLabel = isTwin && seat.SeatNumber % 2 == 1 ? $"{partner!.SeatCode}, {seat.SeatCode}, TWIN" : "";
                         <div class="hall-seat-cell @twinSide"
                              data-seat-row-label="@seat.RowLabel"
                              data-seat-number="@seat.SeatNumber"
@@ -142,7 +142,7 @@
                         cell.classList.toggle('hall-couple-left', isPair && number % 2 === 1);
                         cell.classList.toggle('hall-couple-right', isPair && number % 2 === 0);
                         cell.dataset.twinLabel = isPair && number % 2 === 1
-                            ? `${cell.querySelector('small').textContent}, ${partner.querySelector('small').textContent}, TWIN`
+                            ? `${partner.querySelector('small').textContent}, ${cell.querySelector('small').textContent}, TWIN`
                             : '';
                     });
                 }
